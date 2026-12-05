@@ -10,6 +10,7 @@ model = YOLO("models/best.pt")
 # RTSP URL for an IP camera
 rtsp_url = "rtsp://aiot:123456789@IP:8080/h264.sdp"
 
+video_path = "dataset/waste_video.mp4"
 camera = cv2.VideoCapture(rtsp_url)
 
 
