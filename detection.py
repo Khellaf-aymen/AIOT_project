@@ -1,24 +1,42 @@
-import cv2
-from datetime import datetime
-from ultralytics import YOLO
 
+import cv2
+import requests
+import time
+from ultralytics import YOLO
+import os
+from dotenv import load_dotenv
+# Configuration
 model = YOLO("models/best.pt")
 
-# 0 = webcam
-# camera = cv2.VideoCapture(0)
 
-# RTSP URL for an IP camera
-rtsp_url = "rtsp://aiot:123456789@IP:8080/h264.sdp"
+load_dotenv()
 
-video_path = "dataset/waste_video.mp4"
-camera = cv2.VideoCapture(rtsp_url)
+rtsp_url = os.getenv("RTSP_URL")
+api_key = os.getenv("THINGSPEAK_API_KEY")
+video_path = os.getenv("VIDEO_PATH")
 
+if not rtsp_url or not api_key or not video_path:
+    raise ValueError("Missing required environment variables")
+
+simulate = True  # True = MP4, False = RTSP
+
+camera = cv2.VideoCapture(video_path if simulate else rtsp_url)
+
+if not camera.isOpened():
+    raise RuntimeError("Could not open video source")
+
+last_sent = time.monotonic()
+send_interval = 20
 
 while camera.isOpened():
 
     success, frame = camera.read()
 
     if not success:
+        if simulate:
+            print("Video finished")
+        else:
+            print("Camera connection failed")
         break
 
     results = model.predict(
@@ -28,25 +46,41 @@ while camera.isOpened():
         verbose=False
     )
 
+    counts = [0] * 8
+
     for result in results:
         for box in result.boxes:
             class_id = int(box.cls[0])
-            confidence = float(box.conf[0])
 
-            class_name = model.names[class_id]
+            if 0 <= class_id < 8:
+                counts[class_id] += 1
 
-            detection = {
-            "device_id": "camera_01",
-            "class_id": class_id,
-            "class_name": class_name,
-            "confidence": round(confidence, 2),
-            "timestamp": datetime.now().astimezone().isoformat(timespec="seconds")
+        cv2.imshow("AIoT Waste Detection", result.plot())
+
+    if time.monotonic() - last_sent >= send_interval:
+
+        data = {
+            "api_key": api_key,
+            "field1": counts[0],  # PET
+            "field2": counts[1],  # HDPE
+            "field3": counts[2],  # Mixed Soft Plastic
+            "field4": counts[3],  # ECAL
+            "field5": counts[4],  # Metal
+            "field6": counts[5],  # Cardboard
+            "field7": counts[6],  # Mixed Rigid Plastic
+            "field8": counts[7]   # PET Oil
         }
-            print(detection)
 
-        annotated_frame = result.plot()
+        response = requests.post(
+            "https://api.thingspeak.com/update",
+            data=data,
+            timeout=10
+        )
 
-    cv2.imshow("AIoT Waste Detection", annotated_frame)
+        print("ThingSpeak response:", response.text)
+        print("Current detections:", counts)
+
+        last_sent = time.monotonic()
 
     if cv2.waitKey(1) & 0xFF == ord("q"):
         break
