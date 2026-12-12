@@ -7,3 +7,4 @@ dataset*
 mlruns
 runs
 .ipynb_checkpoints
+*.mp4
