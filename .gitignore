@@ -1,3 +1,9 @@
-dataset
+dataset*
 .env
 .vscode
+*.7z
+*.zip
+*.db
+mlruns
+runs
+.ipynb_checkpoints
