@@ -5,7 +5,7 @@ the waste items in real time, counts each object that crosses a virtual line, an
 totals to a **ThingSpeak** dashboard. A smart bin (ESP32 + sensors), simulated in Wokwi, completes the
 prototype.
 
-Author: Aymen KHELLAF, Moundir SEMROUNE , Mohamed imed eddine BOURAOUI Master 2 SDIA (Artificial Intelligence and Data Science)
+Author: Aymen KHELLAF, Moundir SEMROUNE , Mohamed imed eddine BOURAOUI , Yacine AIDOUNI Master 2 SDIA (Artificial Intelligence and Data Science)
 
 ---
 
